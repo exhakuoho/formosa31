@@ -36,6 +36,31 @@ for (const name of candidates) {
   rules.push("/watches/:sku/" + name + " " + target + " 200");
   duplicates.push(...group);
 }
+// Next exports each product's full navigation payload twice. Add the
+// wildcard only when every matching file can keep its exact bytes.
+const fullPayloads = [];
+let fullPayloadsMatch = true;
+for (const dir of directories) {
+  const fullPayload = path.join(watches, dir.name, "__next._full.txt");
+  const fullStat = await fs.stat(fullPayload).catch(err => {
+    if (err.code === "ENOENT") return null;
+    throw err;
+  });
+  if (!fullStat?.isFile()) continue;
+  const original = await fs.readFile(path.join(watches, dir.name + ".txt")).catch(err => {
+    if (err.code === "ENOENT") return null;
+    throw err;
+  });
+  if (!original || !original.equals(await fs.readFile(fullPayload))) {
+    fullPayloadsMatch = false;
+    break;
+  }
+  fullPayloads.push(fullPayload);
+}
+if (fullPayloadsMatch && fullPayloads.length) {
+  rules.push("/watches/:sku/__next._full.txt /watches/:sku.txt 200");
+  duplicates.push(...fullPayloads);
+}
 if (rules.length) {
   await fs.writeFile(redirectFile, rules.join("\n")+"\n", {flag:"wx"});
   for (const file of duplicates) {
