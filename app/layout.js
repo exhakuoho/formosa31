@@ -1,6 +1,7 @@
 import localFont from "next/font/local";
 import "./globals.css";
 import { DEFAULT_BRAND_OPTIONS, STORE } from "@/lib/seedData";
+import SiteChrome from "@/components/SiteChrome";
 
 const jost = localFont({
   src: "./fonts/Jost-Variable.woff2",
@@ -17,14 +18,30 @@ const notoSansTC = localFont({
   preload: false,
 });
 
+const DESCRIPTION =
+  "FORMOSA31 唯誠鐘錶座落於高雄左營，專營 Longines、Rado、Mido、Oris、Hamilton、BALL 波爾、Seiko、Citizen、Casio 等中高階腕錶之銷售、維修與保養，正品保證，專人服務。";
+
 export const metadata = {
+  metadataBase: new URL("https://formosa31.com"),
   title: {
     default: "FORMOSA31 唯誠鐘錶 | 高雄左營中高階腕錶銷售・維修・保養",
     template: "%s | FORMOSA31 唯誠鐘錶",
   },
-  description:
-    "FORMOSA31 唯誠鐘錶座落於高雄左營，專營 Longines、Rado、Mido、Oris、Hamilton、BALL 波爾、Seiko、Citizen、Casio 等中高階腕錶之銷售、維修與保養，正品保證，專人服務。",
+  description: DESCRIPTION,
+  alternates: { canonical: "./" },
+  openGraph: {
+    type: "website",
+    siteName: "FORMOSA31 唯誠鐘錶",
+    locale: "zh_TW",
+    url: "./",
+    title: "FORMOSA31 唯誠鐘錶 | 高雄左營中高階腕錶銷售・維修・保養",
+    description: DESCRIPTION,
+    images: [{ url: "/images/og-cover.jpg", width: 1200, height: 630, alt: "FORMOSA31 唯誠鐘錶門市腕錶專櫃" }],
+  },
+  twitter: { card: "summary_large_image" },
 };
+
+export const viewport = { themeColor: "#0A0F18" };
 
 export default function RootLayout({ children }) {
   const jsonLd = {
@@ -32,7 +49,10 @@ export default function RootLayout({ children }) {
     "@type": "JewelryStore",
     name: "FORMOSA31 唯誠鐘錶",
     legalName: STORE.legalName,
-    image: "https://formosa31.com/images/logo-formosa31.png",
+    image: "https://formosa31.com/images/og-cover.jpg",
+    logo: "https://formosa31.com/images/logo-formosa31.png",
+    sameAs: ["https://www.facebook.com/formosatimes31/"],
+    hasMap: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(STORE.address),
     url: "https://formosa31.com",
     telephone: "+886-7-5580678",
     email: STORE.email,
@@ -59,7 +79,9 @@ export default function RootLayout({ children }) {
     <html lang="zh-Hant" className={`${jost.variable} ${notoSansTC.variable}`}>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-        {children}
+        <a href="#main" className="f31-skip">跳到主要內容</a>
+        <div id="main">{children}</div>
+        <SiteChrome />
       </body>
     </html>
   );
