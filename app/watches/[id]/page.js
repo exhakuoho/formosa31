@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import ProductGallery from "@/components/ProductGallery";
 import { getProductById, getAllProductIds } from "@/lib/products";
 import { productSpecRows, productDescription, STORE } from "@/lib/seedData";
+import { getRelated } from "@/lib/featured";
 import styles from "./page.module.css";
 
 // Pre-render one static page per published watch at build time.
@@ -16,9 +17,21 @@ export async function generateMetadata({ params }) {
   const { id } = await params;
   const p = await getProductById(id);
   if (!p) return {};
+  const title = `${p.brand} ${p.line}`;
+  const description = productDescription(p);
+  const cover = (p.images || [])[0];
   return {
-    title: `${p.brand} ${p.line}`,
-    description: productDescription(p),
+    title,
+    description,
+    openGraph: {
+      type: "website",
+      siteName: "FORMOSA31 唯誠鐘錶",
+      locale: "zh_TW",
+      url: "./",
+      title: `${title} | FORMOSA31 唯誠鐘錶`,
+      description,
+      images: cover ? [{ url: cover, alt: title }] : [{ url: "/images/og-cover.jpg", width: 1200, height: 630 }],
+    },
   };
 }
 
@@ -32,10 +45,50 @@ export default async function WatchDetailPage({ params }) {
   const spec = productSpecRows(p);
   const description = productDescription(p);
   const images = p.images || [];
+  const related = getRelated(p.id);
+  const pageUrl = "https://formosa31.com/watches/" + encodeURIComponent(p.id);
+  const absolute = (src) => new URL(src, "https://formosa31.com").href;
+  const amount = /\d/.test(p.price || "") ? Number(String(p.price).replace(/[^\d]/g, "")) : null;
+  const productLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: `${p.brand} ${p.line}`,
+    sku: p.id,
+    mpn: p.model,
+    brand: { "@type": "Brand", name: p.brand },
+    description,
+    image: images.slice(0, 6).map(absolute),
+    category: "腕錶",
+    ...(amount
+      ? {
+          offers: {
+            "@type": "Offer",
+            url: pageUrl,
+            priceCurrency: "TWD",
+            price: amount,
+            itemCondition: "https://schema.org/NewCondition",
+            availability: "https://schema.org/InStoreOnly",
+            seller: { "@type": "JewelryStore", name: "FORMOSA31 唯誠鐘錶" },
+          },
+        }
+      : {}),
+  };
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "首頁", item: "https://formosa31.com/" },
+      { "@type": "ListItem", position: 2, name: "精選錶款", item: "https://formosa31.com/watches" },
+      { "@type": "ListItem", position: 3, name: `${p.brand} ${p.line}`, item: pageUrl },
+    ],
+  };
+  const ld = (data) => ({ __html: JSON.stringify(data).replace(/</g, "\\u003c") });
 
   return (
     <div style={{ background: "#0A0F18", color: "#F4F2EC", minHeight: "100vh" }}>
       <Header active="detail" />
+      <script type="application/ld+json" dangerouslySetInnerHTML={ld(productLd)} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={ld(breadcrumbLd)} />
 
       {/* breadcrumb */}
       <section className={styles.breadcrumb}>
@@ -145,6 +198,32 @@ export default async function WatchDetailPage({ params }) {
           </div>
         </div>
       </section>
+
+      {related.length ? (
+        <section style={{ borderTop: "1px solid rgba(255,255,255,0.10)", padding: "80px 0 90px" }}>
+          <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 clamp(20px,4vw,40px)" }}>
+            <h2 style={{ fontFamily: "var(--font-noto-sans-tc)", fontWeight: 300, fontSize: 26, margin: "0 0 32px", letterSpacing: "1px" }}>
+              您可能也喜歡 <span style={{ fontFamily: "var(--font-jost)", color: "#828D9C", fontSize: 18 }}>You May Also Like</span>
+            </h2>
+            <div className="f31-featured">
+              {related.map((r) => (
+                <Link key={r.id} href={`/watches/${r.id}`} className="f31-pick">
+                  <div className="f31-pick-photo">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={r.images[0]} alt={`${r.brand} ${r.line}`} loading="lazy" decoding="async" width="600" height="600" />
+                  </div>
+                  <div className="f31-pick-body">
+                    <div style={{ fontFamily: "var(--font-jost)", fontSize: 11, letterSpacing: 3, color: "#C2A468", textTransform: "uppercase" }}>{r.brand}</div>
+                    <div className="f31-pick-name">{r.line}</div>
+                    <div className="f31-pick-ref">Ref. {r.model}</div>
+                    <div className="f31-pick-price">{r.price}</div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <Footer />
     </div>

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useState, useSyncExternalStore, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { STORE } from "@/lib/seedData";
+import { readSource } from "@/lib/attribution";
 
 // The contact / appointment form posts directly to Web3Forms, which emails
 // each submission to the shop's inbox — no database, nothing to keep
@@ -10,6 +11,8 @@ import { STORE } from "@/lib/seedData";
 // (see SETUP.md). Until that key exists the form shows a "call us / email
 // us" fallback so the site still works.
 const WEB3FORMS_KEY = process.env.NEXT_PUBLIC_WEB3FORMS_KEY;
+
+const noSubscription = () => () => {};
 
 const fieldStyle = (borderOpacity) => ({
   background: "transparent",
@@ -38,6 +41,7 @@ function InquiryContext({variant}) {
 function InquiryFields({variant,subject,url}) {
   const [status, setStatus] = useState({ state: "idle", message: "" });
   const border = variant === "home" ? 0.1 : 0.16;
+  const source = useSyncExternalStore(noSubscription, readSource, () => "");
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -54,6 +58,7 @@ function InquiryFields({variant,subject,url}) {
 
     setStatus({ state: "sending", message: "" });
     if (url) data.append("商品網址", url);
+    data.append("來源管道", readSource() || "未標記（直接進站或搜尋）");
     data.append("access_key", WEB3FORMS_KEY);
     data.append("subject", `FORMOSA31 網站詢價 ${subject}（${variant === "home" ? "首頁" : "聯絡頁"}）`);
     data.append("from_name", "FORMOSA31 網站表單");
@@ -77,7 +82,7 @@ function InquiryFields({variant,subject,url}) {
   }
 
   if (!WEB3FORMS_KEY) {
-    const email = "mailto:"+STORE.email+"?"+new URLSearchParams({subject:"FORMOSA31 賞錶／詢價 "+subject,body:[subject,url].filter(Boolean).join("\n")}).toString().replaceAll("+","%20");
+    const email = "mailto:"+STORE.email+"?"+new URLSearchParams({subject:"FORMOSA31 賞錶／詢價 "+subject,body:[subject,url,source && "來源："+source].filter(Boolean).join("\n")}).toString().replaceAll("+","%20");
     return <div>{subject && <p>{subject}</p>}
       <p>可致電門市，或用電子郵件詢價。</p><div className="inquiry-links">
         <a href={STORE.phoneHref}>致電 {STORE.phone}</a><a href={email}>以 Email 詢價</a>
@@ -89,20 +94,21 @@ function InquiryFields({variant,subject,url}) {
     <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: variant === "home" ? 18 : 20 }}>
       {variant === "contact" ? (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: 20 }}>
-          <input name="姓名" placeholder="姓名 Name" style={fieldStyle(border)} required />
-          <input name="電話" placeholder="電話 Phone" style={fieldStyle(border)} required />
+          <input name="姓名" aria-label="姓名" autoComplete="name" placeholder="姓名 Name" style={fieldStyle(border)} required />
+          <input name="電話" type="tel" inputMode="tel" aria-label="電話" autoComplete="tel" placeholder="電話 Phone" style={fieldStyle(border)} required />
         </div>
       ) : (
         <>
-          <input name="姓名" placeholder="姓名 Name" style={fieldStyle(border)} required />
-          <input name="電話" placeholder="電話 Phone" style={fieldStyle(border)} required />
+          <input name="姓名" aria-label="姓名" autoComplete="name" placeholder="姓名 Name" style={fieldStyle(border)} required />
+          <input name="電話" type="tel" inputMode="tel" aria-label="電話" autoComplete="tel" placeholder="電話 Phone" style={fieldStyle(border)} required />
         </>
       )}
 
-      {variant === "contact" ? <input name="email" type="email" placeholder="Email" style={fieldStyle(border)} /> : null}
+      {variant === "contact" ? <input name="email" type="email" aria-label="Email" autoComplete="email" placeholder="Email" style={fieldStyle(border)} /> : null}
 
       <input
         name="諮詢項目"
+        aria-label="諮詢項目"
         defaultValue={subject}
         placeholder={variant === "home" ? "有興趣的錶款 / 服務 Interest" : "諮詢項目（錶款 / 維修 / 保養 / 送禮）"}
         style={fieldStyle(border)}
@@ -110,6 +116,7 @@ function InquiryFields({variant,subject,url}) {
 
       <textarea
         name="需求說明"
+        aria-label="需求說明"
         placeholder={variant === "home" ? "備註 Message" : "需求說明 Message"}
         rows={variant === "home" ? 3 : 4}
         style={{ ...fieldStyle(border), resize: "none" }}

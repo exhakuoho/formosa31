@@ -9,11 +9,16 @@ import HomeFX from "@/components/HomeFX";
 import { Icon } from "@/components/Icons";
 import { resolveMarketingImage } from "@/lib/marketingImages";
 import { BRAND_TIERS, SERVICE_EDGE, SERVICES, HOME_HIGHLIGHTS, STORE } from "@/lib/seedData";
+import { getHomeFeatured, getBrandCounts } from "@/lib/featured";
 
 export default async function HomePage() {
-  const heroImg = resolveMarketingImage("home-hero");
+  const heroImg = resolveMarketingImage("home-hero-counter") || resolveMarketingImage("home-hero");
   const aboutImg = resolveMarketingImage("home-about") || resolveMarketingImage("contact-store");
+  const craftImg = resolveMarketingImage("home-craft") || resolveMarketingImage("counter-rado-2") || resolveMarketingImage("counter-mido-2");
   const catalogBrands = new Set(getPublishedProducts().map(p=>p.brand));
+  const featured = getHomeFeatured();
+  const brandCounts = getBrandCounts();
+  const totalWatches = getPublishedProducts().length;
 
   return (
     <div style={{ background: "#0A0F18" }}>
@@ -32,16 +37,18 @@ export default async function HomePage() {
       >
         <PlaceholderImage
           src={heroImg}
+          alt="FORMOSA31 門市 Longines 浪琴腕錶專櫃"
           label="拖入門市／腕錶主視覺大圖"
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: 0 }}
           priority
         />
         <div
+          className="f31-hero-shade"
           style={{
             position: "absolute",
             inset: 0,
             zIndex: 1,
-            background: "linear-gradient(90deg,rgba(7,10,16,0.94) 0%,rgba(7,10,16,0.72) 42%,rgba(7,10,16,0.30) 100%)",
+            background: "linear-gradient(90deg,rgba(7,10,16,0.95) 0%,rgba(7,10,16,0.80) 36%,rgba(7,10,16,0.10) 100%), linear-gradient(0deg,rgba(7,10,16,0.55) 0%,rgba(7,10,16,0) 30%)",
             pointerEvents: "none",
           }}
         />
@@ -97,6 +104,39 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ===================== 精選錶款 · live picks from the catalog ===================== */}
+      {featured.length >= 4 ? (
+        <section style={{ background: "var(--ink)", borderBottom: "1px solid var(--line)", padding: "96px 0" }}>
+          <div style={{ maxWidth: 1280, margin: "0 auto", padding: "0 40px" }}>
+            <div data-reveal style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 18, marginBottom: 40 }}>
+              <div>
+                <div style={{ ...eyebrow, marginBottom: 14 }}>Featured Timepieces</div>
+                <h2 style={{ fontFamily: "var(--font-noto-sans-tc)", fontWeight: 300, fontSize: "clamp(28px,3.2vw,38px)", letterSpacing: "1px", margin: 0 }}>門市精選錶款</h2>
+              </div>
+              <Link href="/watches" className="f31-textlink" style={{ fontFamily: "var(--font-noto-sans-tc)", fontSize: 14, letterSpacing: "1px", color: "var(--gold)", textDecoration: "none" }}>
+                瀏覽全部 {totalWatches.toLocaleString("en-US")} 款 →
+              </Link>
+            </div>
+            <div className="f31-featured">
+              {featured.map((p, i) => (
+                <Link key={p.id} href={`/watches/${p.id}`} className="f31-pick" data-reveal data-delay={(i % 4) * 70}>
+                  <div className="f31-pick-photo">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.images[0]} alt={`${p.brand} ${p.line}`} loading="lazy" decoding="async" width="600" height="600" />
+                  </div>
+                  <div className="f31-pick-body">
+                    <div style={{ fontFamily: "var(--font-jost)", fontSize: 11, letterSpacing: 3, color: "var(--gold)", textTransform: "uppercase" }}>{p.brand}</div>
+                    <div className="f31-pick-name">{p.line}</div>
+                    <div className="f31-pick-ref">Ref. {p.model}</div>
+                    <div className="f31-pick-price">{p.price}</div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {/* ===================== 三大核心優勢 · hero-level feature block ===================== */}
       <section style={{ position: "relative", background: "#070d16", borderBottom: "1px solid var(--line)", padding: "120px 0 96px", overflow: "hidden" }}>
@@ -193,7 +233,12 @@ export default async function HomePage() {
                     color: "inherit",
                   }}
                 >
-                  <div style={{ fontFamily: "var(--font-jost)", fontWeight: 500, fontSize: 19, letterSpacing: "1px", color: "var(--cream)" }}>{b.en}</div>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
+                    <span style={{ fontFamily: "var(--font-jost)", fontWeight: 500, fontSize: 19, letterSpacing: "1px", color: "var(--cream)" }}>{b.en}</span>
+                    <span style={{ fontFamily: "var(--font-noto-sans-tc)", fontSize: 12, letterSpacing: "1px", color: "var(--muted)", whiteSpace: "nowrap" }}>
+                      {brandCounts[b.en] ? `${brandCounts[b.en]} 款 →` : "門市洽詢 →"}
+                    </span>
+                  </div>
                   <div style={{ fontFamily: "var(--font-noto-sans-tc)", fontSize: 13, color: "var(--gold)", letterSpacing: "1px", marginTop: -10 }}>{b.zh}</div>
                   <div style={{ fontFamily: "var(--font-noto-sans-tc)", fontWeight: 300, fontSize: 13, lineHeight: 1.85, color: "var(--silver)" }}>{b.desc}</div>
                 </Link>
@@ -307,29 +352,19 @@ export default async function HomePage() {
           {/* BIG card */}
           <div data-reveal data-glow style={{ position: "relative", overflow: "hidden", border: "1px solid var(--line)", background: "var(--panel)", padding: 34, display: "flex", flexDirection: "column" }}>
             <div data-glow-layer style={glowLayer} />
-            <div style={{ position: "relative", fontFamily: "var(--font-jost)", fontSize: 11, letterSpacing: 3, color: "var(--gold)", textTransform: "uppercase", marginBottom: 6 }}>Craftsmanship · Drag to compare</div>
+            <div style={{ position: "relative", fontFamily: "var(--font-jost)", fontSize: 11, letterSpacing: 3, color: "var(--gold)", textTransform: "uppercase", marginBottom: 6 }}>Craftsmanship · In-Store Service</div>
             <h3 style={{ position: "relative", fontFamily: "var(--font-noto-sans-tc)", fontWeight: 300, fontSize: "clamp(22px,2.4vw,30px)", lineHeight: 1.45, letterSpacing: "0.5px", margin: "0 0 22px" }}>
               二十年技藝，<br />讓停走的時計重新呼吸
             </h3>
 
-            {/* before / after slider */}
-            <div data-ba style={{ position: "relative", width: "100%", height: 280, overflow: "hidden", cursor: "ew-resize", userSelect: "none", border: "1px solid var(--line)" }}>
-              <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", background: "radial-gradient(120% 120% at 50% 30%, #243a5e 0%, #0F1826 80%)" }}>
-                <svg width="150" height="150" viewBox="0 0 24 24" fill="none" stroke="#D8C28E" strokeWidth="0.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="6.5" opacity="0.5" /><path d="M12 7v5l3 2" /><path d="M12 3.5v1.5M12 19v1.5M3.5 12h1.5M19 12h1.5" /></svg>
-                <span style={{ position: "absolute", right: 14, bottom: 12, fontFamily: "var(--font-jost)", fontSize: 11, letterSpacing: 2, color: "#D8C28E", textTransform: "uppercase" }}>After · 維修後</span>
-              </div>
-              <div data-ba-top style={{ position: "absolute", inset: 0, width: "50%", overflow: "hidden", borderRight: "2px solid var(--gold)" }}>
-                <div style={{ position: "absolute", top: 0, left: 0, height: "100%", minWidth: 560, width: "200%", display: "flex", alignItems: "center", justifyContent: "center", background: "repeating-linear-gradient(135deg,#1a1d22 0 12px,#15171b 12px 24px)" }}>
-                  <svg width="150" height="150" viewBox="0 0 24 24" fill="none" stroke="#5a606b" strokeWidth="0.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="6.5" opacity="0.4" /><path d="M12 7v5l2 1.4" /></svg>
-                </div>
-                <span style={{ position: "absolute", left: 14, bottom: 12, fontFamily: "var(--font-jost)", fontSize: 11, letterSpacing: 2, color: "var(--muted)", textTransform: "uppercase" }}>Before · 維修前</span>
-              </div>
-              <div data-ba-handle style={{ position: "absolute", top: 0, left: "50%", transform: "translateX(-50%)", height: "100%", width: 2, background: "var(--gold)", pointerEvents: "none" }}>
-                <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)", width: 40, height: 40, borderRadius: "50%", background: "var(--gold)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 18px rgba(0,0,0,0.5)" }}>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0A0F18" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 6l-4 6 4 6M15 6l4 6-4 6" /></svg>
-                </div>
-              </div>
-            </div>
+            {/* in-store photograph */}
+            <PlaceholderImage
+              src={craftImg}
+              alt="FORMOSA31 門市腕錶展示櫃"
+              label="拖入門市維修／展示實景照"
+              sizes="(max-width: 860px) 100vw, 680px"
+              style={{ position: "relative", width: "100%", height: 300, border: "1px solid var(--line)" }}
+            />
 
             <div style={{ position: "relative", display: "flex", gap: 42, marginTop: 26 }}>
               <div><div style={{ fontFamily: "var(--font-jost)", fontWeight: 300, fontSize: 38, color: "var(--gold)", lineHeight: 1 }}>20<span style={{ fontSize: 18 }}>+</span></div><div style={{ fontSize: 12, letterSpacing: "1px", color: "var(--muted)", marginTop: 4 }}>年鐘錶維修經驗</div></div>
